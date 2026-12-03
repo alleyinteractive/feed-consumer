@@ -17,7 +17,7 @@
     "require": {
         "php": "^8.3",
         "alleyinteractive/composer-wordpress-autoloader": "^1.4.1",
-        "alleyinteractive/wp-block-converter": "^1.8.2",
+        "alleyinteractive/wp-block-converter": "^2.0.0",
         "mantle-framework/http-client": "^1.22.2",
         "mantle-framework/support": "^1.22.2"
     },
