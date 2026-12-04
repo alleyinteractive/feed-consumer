@@ -13,6 +13,8 @@ use Feed_Consumer\Contracts\Transformer as Contract;
 use Feed_Consumer\Contracts\With_Cursor;
 use Feed_Consumer\Contracts\With_Extractor;
 use Feed_Consumer\Contracts\With_Processor;
+use Fieldmanager_Group;
+use Fieldmanager_TextField;
 
 /**
  * Base Transformer
@@ -117,6 +119,13 @@ abstract class Transformer implements With_Extractor, With_Processor, Contract {
 	public const SIDELOAD_IMAGES = 'sideload_images';
 
 	/**
+	 * Settings key for the paths to import into post meta.
+	 *
+	 * @var string
+	 */
+	public const META_FIELDS = 'meta_fields';
+
+	/**
 	 * Processor instance.
 	 *
 	 * @var Processor|With_Cursor|null
@@ -168,5 +177,51 @@ abstract class Transformer implements With_Extractor, With_Processor, Contract {
 	public function set_extractor( ?Extractor $extractor = null ): static {
 		$this->extractor = $extractor;
 		return $this;
+	}
+
+	/**
+	 * Repeater field for mapping item paths to post meta keys.
+	 *
+	 * @param string $path_label Label for the path field.
+	 * @return Fieldmanager_Group
+	 */
+	protected function meta_fields_setting( string $path_label ): Fieldmanager_Group {
+		return new Fieldmanager_Group(
+			[
+				'label'          => __( 'Import to post meta', 'feed-consumer' ),
+				'description'    => __( 'Store the value found at each path in the post meta key given.', 'feed-consumer' ),
+				'limit'          => 0,
+				'add_more_label' => __( 'Add meta field', 'feed-consumer' ),
+				'children'       => [
+					'path'     => new Fieldmanager_TextField( $path_label ),
+					'meta_key' => new Fieldmanager_TextField( __( 'Meta key', 'feed-consumer' ) ),
+				],
+			]
+		);
+	}
+
+	/**
+	 * Build the post meta for an item from the meta fields setting.
+	 *
+	 * @param array    $settings Transformer settings.
+	 * @param callable $extract  Callback that receives a path and returns its value or null.
+	 * @return array<string, string>
+	 */
+	protected function extract_meta_fields( array $settings, callable $extract ): array {
+		$meta = [];
+
+		foreach ( (array) ( $settings[ static::META_FIELDS ] ?? [] ) as $field ) {
+			if ( ! is_array( $field ) || empty( $field['path'] ) || empty( $field['meta_key'] ) ) {
+				continue;
+			}
+
+			$value = $extract( $field['path'] );
+
+			if ( null !== $value ) {
+				$meta[ trim( $field['meta_key'] ) ] = $value;
+			}
+		}
+
+		return $meta;
 	}
 }

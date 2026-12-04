@@ -41,6 +41,7 @@ class XML_Transformer extends Transformer implements With_Setting_Fields {
 						'description' => __( 'Download images to the media library and attach them to the ingested post.', 'feed-consumer' ),
 					] 
 				),
+				static::META_FIELDS     => $this->meta_fields_setting( __( 'XPath', 'feed-consumer' ) ),
 			];
 		}
 
@@ -62,6 +63,7 @@ class XML_Transformer extends Transformer implements With_Setting_Fields {
 					'description' => __( 'Download images to the media library and attach them to the ingested post.', 'feed-consumer' ),
 				] 
 			),
+			static::META_FIELDS            => $this->meta_fields_setting( __( 'XPath', 'feed-consumer' ) ),
 		];
 	}
 
@@ -140,6 +142,9 @@ class XML_Transformer extends Transformer implements With_Setting_Fields {
 					Post_Loader::IMAGE_DESCRIPTION => $this->extract_by_xpath( $item, $settings[ static::PATH_IMAGE_DESCRIPTION ] ?? 'image_description' ),
 					Post_Loader::PERMALINK         => $this->extract_by_xpath( $item, $settings[ static::PATH_PERMALINK ] ?? 'link' ),
 					Post_Loader::TITLE             => $this->extract_by_xpath( $item, $settings[ static::PATH_TITLE ] ?? 'title' ),
+					'meta_input'                   => $this->extract_meta_fields( $settings, function ( string $path ) use ( $item ) {
+						return $this->extract_by_xpath( $item, $path );
+					} ),
 				],
 			)
 			->filter(

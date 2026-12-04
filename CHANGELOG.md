@@ -2,6 +2,10 @@
 
 All notable changes to `Feed Consumer` will be documented in this file.
 
+## Unreleased
+
+- Add an "Import to post meta" repeater to the JSON, XML, and RSS transformers that stores the value at a path or XPath in a chosen post meta key.
+
 ## v1.4.0 - 2026-11-06
 
 - Require PHP 8.3 or newer and test against PHP 8.3 through 8.5 and WordPress 7.1.
