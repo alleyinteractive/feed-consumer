@@ -10,6 +10,7 @@ namespace Feed_Consumer\Loader;
 use Feed_Consumer\Contracts\Loader as Contract;
 use Feed_Consumer\Contracts\Processor;
 use Feed_Consumer\Contracts\Transformer;
+use Feed_Consumer\Contracts\With_Transformed_Data;
 
 /**
  * Abstract Loader
@@ -18,7 +19,7 @@ use Feed_Consumer\Contracts\Transformer;
  * passed the processor and transformer instances and return the loaded data, be
  * it a post, term, array of either, or something else entirely.
  */
-abstract class Loader implements Contract {
+abstract class Loader implements Contract, With_Transformed_Data {
 	/**
 	 * Meta key for storing the remote ID of an item.
 	 *
@@ -39,6 +40,13 @@ abstract class Loader implements Contract {
 	 * @var Transformer
 	 */
 	protected Transformer $transformer;
+
+	/**
+	 * Transformed data to load.
+	 *
+	 * @var array|null
+	 */
+	protected ?array $transformed_data = null;
 
 	/**
 	 * Retrieve the processor instance.
@@ -76,7 +84,29 @@ abstract class Loader implements Contract {
 	 * @return static
 	 */
 	public function set_transformer( ?Transformer $transformer = null ): static {
-		$this->transformer = $transformer;
+		$this->transformer      = $transformer;
+		$this->transformed_data = null;
+		return $this;
+	}
+
+	/**
+	 * Retrieve the transformed data to load, falling back to the transformer
+	 * when none has been set.
+	 *
+	 * @return array
+	 */
+	public function get_transformed_data(): array {
+		return $this->transformed_data ??= $this->transformer->data();
+	}
+
+	/**
+	 * Set the transformed data to load.
+	 *
+	 * @param array|null $data Transformed data, or null to reset it.
+	 * @return static
+	 */
+	public function set_transformed_data( ?array $data = null ): static {
+		$this->transformed_data = $data;
 		return $this;
 	}
 

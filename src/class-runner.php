@@ -8,6 +8,7 @@
 namespace Feed_Consumer;
 
 use Feed_Consumer\Contracts\With_Cursor;
+use Feed_Consumer\Contracts\With_Transformed_Data;
 use Monolog\Logger;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
@@ -322,18 +323,23 @@ class Runner {
 
 		// Pass the data to the loader.
 		try {
-			$loaded_data = $processor
+			$loader = $processor
 				->get_loader()
 				->set_processor( $processor )
-				->set_transformer( $transformer )
-				->load();
+				->set_transformer( $transformer );
+
+			if ( $loader instanceof With_Transformed_Data ) {
+				$loader->set_transformed_data( $transformed_data );
+			}
+
+			$loaded_data = $loader->load();
 		} catch ( Throwable $e ) {
 			$this->logger?->error( 'Error running feed loader', [ 'exception' => $e ] );
 			$this->after_run( false );
 			return;
 		}
 
-		$loaded_data = array_filter( $loaded_data );
+		$loaded_data = array_filter( is_array( $loaded_data ) ? $loaded_data : [ $loaded_data ] );
 
 		$this->logger?->info(
 			sprintf(
