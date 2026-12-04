@@ -48,6 +48,21 @@ class OptionLoaderTest extends TestCase {
 		$this->assertEquals( [ 'content' => 'example content' ], get_option( 'setting_option' ) );
 	}
 
+	public function test_load_prefers_set_transformed_data() {
+		$loader = $this->make_option_loader(
+			[
+				'content' => 'example content',
+			],
+			[],
+			'example_option',
+		);
+
+		$loader->set_transformed_data( [ 'content' => 'filtered content' ] );
+		$loader->load();
+
+		$this->assertEquals( [ 'content' => 'filtered content' ], get_option( 'example_option' ) );
+	}
+
 	public function test_load_invalid_argument() {
 		$this->expectException( InvalidArgumentException::class );
 		$this->expectExceptionMessage( 'Option name is required.' );

@@ -2,6 +2,10 @@
 
 All notable changes to `Feed Consumer` will be documented in this file.
 
+## Unreleased
+
+- Fix the `feed_consumer_transformed_data` filter having no effect: the runner now passes the filtered data to the loader, and the transformer's `data()` is only called once per run. Custom loaders that extend `Feed_Consumer\Loader\Loader` should read data from `$this->get_transformed_data()` instead of `$this->transformer->data()` to receive the filtered data; existing loaders keep working as before. Loaders that only implement the `Loader` contract can opt in via the new `Feed_Consumer\Contracts\With_Transformed_Data` interface.
+
 ## v1.4.0 - 2026-11-06
 
 - Require PHP 8.3 or newer and test against PHP 8.3 through 8.5 and WordPress 7.1.
