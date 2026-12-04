@@ -23,7 +23,8 @@
     },
     "require-dev": {
         "alleyinteractive/alley-coding-standards": "^2.6",
-        "mantle-framework/testkit": "^1.22.2"
+        "mantle-framework/testkit": "^1.22.2",
+        "phpunit/phpunit": "<13.5"
     },
     "suggest": {
         "alleyinteractive/logger": "Allows for logging of output of feeds when processing"
