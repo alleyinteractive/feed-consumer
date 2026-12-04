@@ -339,7 +339,7 @@ class Runner {
 			return;
 		}
 
-		$loaded_data = array_filter( $loaded_data );
+		$loaded_data = array_filter( is_array( $loaded_data ) ? $loaded_data : [ $loaded_data ] );
 
 		$this->logger?->info(
 			sprintf(
