@@ -2,6 +2,10 @@
 
 All notable changes to `Feed Consumer` will be documented in this file.
 
+## Unreleased
+
+- Test against PHP 8.6.
+
 ## v1.4.0 - 2026-11-06
 
 - Require PHP 8.3 or newer and test against PHP 8.3 through 8.5 and WordPress 7.1.
