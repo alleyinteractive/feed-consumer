@@ -37,6 +37,7 @@ class JSON_Transformer extends Transformer implements With_Setting_Fields {
 				static::SIDELOAD_IMAGES => new Fieldmanager_Checkbox( __( 'Sideload images', 'feed-consumer' ), [
 					'description' => __( 'Download images to the media library and attach them to the ingested post.', 'feed-consumer' ),
 				] ),
+				static::META_FIELDS     => $this->meta_fields_setting( __( 'Path', 'feed-consumer' ) ),
 			];
 		}
 
@@ -54,6 +55,7 @@ class JSON_Transformer extends Transformer implements With_Setting_Fields {
 			static::SIDELOAD_IMAGES        => new Fieldmanager_Checkbox( __( 'Sideload images', 'feed-consumer' ), [
 				'description' => __( 'Download images to the media library and attach them to the ingested post.', 'feed-consumer' ),
 			] ),
+			static::META_FIELDS            => $this->meta_fields_setting( __( 'Path', 'feed-consumer' ) ),
 		];
 	}
 
@@ -105,6 +107,9 @@ class JSON_Transformer extends Transformer implements With_Setting_Fields {
 				Post_Loader::IMAGE_DESCRIPTION => $this->extract_by_path( $item, $settings[ static::PATH_IMAGE_DESCRIPTION ] ?? 'image_description' ),
 				Post_Loader::PERMALINK         => $this->extract_by_path( $item, $settings[ static::PATH_PERMALINK ] ?? 'link' ),
 				Post_Loader::TITLE             => $this->extract_by_path( $item, $settings[ static::PATH_TITLE ] ?? 'title' ),
+				'meta_input'                   => $this->extract_meta_fields( $settings, function ( string $path ) use ( $item ) {
+					return $this->extract_by_path( $item, $path );
+				} ),
 			],
 			(array) $items,
 		);

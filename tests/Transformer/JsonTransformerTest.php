@@ -46,6 +46,57 @@ class JsonTransformerTest extends TestCase {
 		$this->assertEquals( 'A RenderATL Welcome into the Tech World', $item['post_title'] );
 	}
 
+	public function test_json_transformation_to_meta() {
+		$processor = $this->make_processor(
+			[
+				'transformer' => [
+					JSON_Transformer::PATH_GUID    => 'guid.rendered',
+					JSON_Transformer::PATH_CONTENT => 'content.rendered',
+					JSON_Transformer::PATH_TITLE   => 'title.rendered',
+					JSON_Transformer::META_FIELDS  => [
+						[
+							'path'     => 'slug',
+							'meta_key' => 'remote_slug',
+						],
+						[
+							'path'     => 'title.rendered',
+							'meta_key' => 'remote_title',
+						],
+						[
+							'path'     => 'does.not.exist',
+							'meta_key' => 'missing',
+						],
+						[
+							'path'     => 'slug',
+							'meta_key' => '',
+						],
+					],
+				],
+			],
+		);
+
+		$extractor = $this->make_extractor(
+			Mock_Http_Response::create()
+				->with_json( file_get_contents( __DIR__ . '/../fixtures/json-feed.json' ) ),
+			$processor,
+		);
+
+		$transformer = new JSON_Transformer( $processor, $extractor );
+
+		$transformer->set_processor( $processor );
+		$transformer->set_extractor( $extractor );
+
+		$data = $transformer->data();
+
+		$this->assertSame(
+			[
+				'remote_slug'  => 'a-renderatl-welcome-into-the-tech-world',
+				'remote_title' => 'A RenderATL Welcome into the Tech World',
+			],
+			$data[0]['meta_input'],
+		);
+	}
+
 	public function test_json_transformation_error() {
 		$processor = $this->make_processor();
 
