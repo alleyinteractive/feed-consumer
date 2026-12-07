@@ -83,6 +83,7 @@ class Settings {
 		add_filter( 'user_has_cap', [ $this, 'grant_feed_capabilities' ], 10, 2 );
 		add_action( 'pre_post_update', [ $this, 'prevent_unauthorized_save' ] );
 		add_action( 'edit_form_top', [ $this, 'render_permissions_notice' ] );
+		add_action( 'post_submitbox_start', [ $this, 'disable_submit_for_locked_feed' ] );
 	}
 
 	/**
@@ -241,6 +242,23 @@ class Settings {
 			esc_html__( "You can't change or run this feed.", 'feed-consumer' ),
 			implode( '</li><li>', array_map( 'esc_html', $errors->get_error_messages() ) ), // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 		);
+	}
+
+	/**
+	 * Disable the save and publish buttons on a feed the current user can't change.
+	 *
+	 * @param WP_Post|null $post Post object.
+	 */
+	public function disable_submit_for_locked_feed( $post ): void {
+		if ( ! $post instanceof WP_Post || static::POST_TYPE !== $post->post_type ) {
+			return;
+		}
+
+		if ( ! Permissions::check( get_post_meta( $post->ID, static::SETTINGS_META_KEY, true ) )->has_errors() ) {
+			return;
+		}
+
+		wp_print_inline_script_tag( "document.addEventListener( 'DOMContentLoaded', () => document.querySelectorAll( '#publish, #save-post' ).forEach( ( button ) => { button.disabled = true; } ) );" );
 	}
 
 	/**

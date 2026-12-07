@@ -51,7 +51,7 @@ class PermissionsTest extends TestCase {
 		);
 
 		$this->assertSame( 'Posts', $options['options']['post'] );
-		$this->assertSame( "Restricted (you can't create these)", $options['options']['restricted'] );
+		$this->assertSame( 'Restricted (insufficient permissions)', $options['options']['restricted'] );
 		$this->assertSame( [ 'restricted' ], $options['disabled'] );
 	}
 
@@ -65,8 +65,8 @@ class PermissionsTest extends TestCase {
 			]
 		);
 
-		$this->assertSame( "Posts (you can't publish these)", $options['options']['post'] );
-		$this->assertSame( "Pages (you can't create these)", $options['options']['page'] );
+		$this->assertSame( 'Posts (drafts only)', $options['options']['post'] );
+		$this->assertSame( 'Pages (insufficient permissions)', $options['options']['page'] );
 		$this->assertSame( [ 'page' ], $options['disabled'] );
 	}
 
@@ -101,6 +101,7 @@ class PermissionsTest extends TestCase {
 		$errors = Permissions::check( $this->settings( [ 'post_type' => 'restricted' ] ) );
 
 		$this->assertSame( [ 'feed_consumer_cannot_create' ], $errors->get_error_codes() );
+		$this->assertSame( "You can't create “Restricted”, so you can't save a feed that creates them.", $errors->get_error_message() );
 	}
 
 	public function test_check_rejects_publishing_without_publish_capability() {
@@ -116,6 +117,7 @@ class PermissionsTest extends TestCase {
 		);
 
 		$this->assertSame( [ 'feed_consumer_cannot_publish' ], $errors->get_error_codes() );
+		$this->assertSame( "You can't publish “Posts”, so you can't save a feed that publishes them.", $errors->get_error_message() );
 
 		$errors = Permissions::check(
 			$this->settings(
@@ -147,6 +149,22 @@ class PermissionsTest extends TestCase {
 
 		$this->assertFalse( Permissions::check( '' )->has_errors() );
 		$this->assertFalse( Permissions::check( [ 'processor' => 'Missing' ] )->has_errors() );
+	}
+
+	public function test_submit_buttons_disabled_for_locked_feed() {
+		$this->acting_as( 'administrator' );
+
+		$feed = self::factory()->post->create_and_get( [ 'post_type' => Settings::POST_TYPE ] );
+
+		ob_start();
+		Settings::instance()->disable_submit_for_locked_feed( $feed );
+		$this->assertSame( '', ob_get_clean() );
+
+		update_post_meta( $feed->ID, Settings::SETTINGS_META_KEY, $this->settings( [ 'post_type' => 'restricted' ] ) );
+
+		ob_start();
+		Settings::instance()->disable_submit_for_locked_feed( $feed );
+		$this->assertStringContainsString( '#publish, #save-post', ob_get_clean() );
 	}
 
 	public function test_cannot_resave_feed_with_saved_settings_beyond_permissions() {

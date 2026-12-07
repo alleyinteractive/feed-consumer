@@ -78,11 +78,11 @@ class Permissions {
 
 			if ( ! static::can_create( $name ) ) {
 				/* translators: %s: Post type label. */
-				$options[ $name ] = sprintf( __( "%s (you can't create these)", 'feed-consumer' ), $label );
+				$options[ $name ] = sprintf( __( '%s (insufficient permissions)', 'feed-consumer' ), $label );
 				$disabled[]       = $name;
 			} elseif ( ! static::can_publish( $name ) ) {
 				/* translators: %s: Post type label. */
-				$options[ $name ] = sprintf( __( "%s (you can't publish these)", 'feed-consumer' ), $label );
+				$options[ $name ] = sprintf( __( '%s (drafts only)', 'feed-consumer' ), $label );
 			} else {
 				$options[ $name ] = $label;
 			}
@@ -148,13 +148,13 @@ class Permissions {
 				$errors->add(
 					'feed_consumer_cannot_create',
 					/* translators: %s: Post type label. */
-					sprintf( __( "You can't create %s, so you can't save a feed that creates them.", 'feed-consumer' ), $label ),
+					sprintf( __( "You can't create “%s”, so you can't save a feed that creates them.", 'feed-consumer' ), $label ),
 				);
 			} elseif ( ! static::can_use_status( $post_type, $status ) ) {
 				$errors->add(
 					'feed_consumer_cannot_publish',
 					/* translators: %s: Post type label. */
-					sprintf( __( "You can't publish %s, so you can't save a feed that publishes them.", 'feed-consumer' ), $label ),
+					sprintf( __( "You can't publish “%s”, so you can't save a feed that publishes them.", 'feed-consumer' ), $label ),
 				);
 			}
 

@@ -29,7 +29,7 @@ All notable changes to `Feed Consumer` will be documented in this file.
   remove_action( 'pre_post_update', [ \Feed_Consumer\Settings::instance(), 'prevent_unauthorized_save' ] );
   ```
 
-- A feed whose saved settings go beyond the current user's permissions shows a notice explaining why, and that user can no longer save it or run it with "Run Feed Now". For example, on a multisite where only super admins can create posts of a post type, a site admin can't change a feed that loads into it.
+- A feed whose saved settings go beyond the current user's permissions shows a notice explaining why and disables its Save Draft and Publish/Update buttons. That user can no longer save it or run it with "Run Feed Now". For example, on a multisite where only super admins can create posts of a post type, a site admin can't change a feed that loads into it.
 - The Post Loader's Post Type select disables post types the current user can't create, and labels post types they can create but not publish.
 - The "Ingest Featured Images from the Feed" and "Sideload images" checkboxes are disabled for users who can't `upload_files`.
 - The feed debug meta box is shown only to users who can `manage_options`.
