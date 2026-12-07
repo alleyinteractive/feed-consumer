@@ -144,6 +144,46 @@ class PermissionsTest extends TestCase {
 		$this->assertSame( [ 'feed_consumer_cannot_upload', 'feed_consumer_cannot_sideload' ], $errors->get_error_codes() );
 	}
 
+	public function test_check_normalizes_values_like_fieldmanager() {
+		$this->acting_as( 'contributor' );
+
+		$key      = Settings::escape_setting_name( RSS_Processor::class );
+		$settings = [
+			'processor' => $key . ' ',
+			$key        => [
+				'loader' => [
+					'post_type'   => 'post',
+					'post_status' => 'publish ',
+				],
+			],
+		];
+
+		$this->assertSame( [ 'feed_consumer_cannot_publish' ], Permissions::check( $settings )->get_error_codes() );
+	}
+
+	public function test_check_requires_publishing_for_unknown_statuses() {
+		$this->acting_as( 'contributor' );
+
+		$errors = Permissions::check(
+			$this->settings(
+				[
+					'post_type'   => 'post',
+					'post_status' => 'custom-status',
+				]
+			)
+		);
+
+		$this->assertSame( [ 'feed_consumer_cannot_publish' ], $errors->get_error_codes() );
+	}
+
+	public function test_check_includes_transformer_presets() {
+		$this->acting_as( 'contributor' );
+
+		add_filter( 'feed_consumer_rss_transformer_presets', fn ( $presets ) => [ ...$presets, 'sideload_images' => true ] );
+
+		$this->assertSame( [ 'feed_consumer_cannot_sideload' ], Permissions::check( $this->settings() )->get_error_codes() );
+	}
+
 	public function test_check_ignores_settings_without_processor() {
 		$this->acting_as( 'contributor' );
 

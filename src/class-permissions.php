@@ -21,11 +21,11 @@ use WP_Error;
  */
 class Permissions {
 	/**
-	 * Post statuses that require permission to publish.
+	 * Post statuses that only require permission to create. Any other status requires permission to publish.
 	 *
 	 * @var string[]
 	 */
-	public const PUBLISHING_STATUSES = [ 'publish', 'private', 'future' ];
+	public const DRAFT_STATUSES = [ 'draft', 'pending' ];
 
 	/**
 	 * Whether the current user can create posts of a post type.
@@ -56,11 +56,11 @@ class Permissions {
 	 * @param string $status    Post status.
 	 */
 	public static function can_use_status( string $post_type, string $status ): bool {
-		if ( in_array( $status, static::PUBLISHING_STATUSES, true ) ) {
-			return static::can_publish( $post_type );
+		if ( in_array( $status, static::DRAFT_STATUSES, true ) ) {
+			return static::can_create( $post_type );
 		}
 
-		return static::can_create( $post_type );
+		return static::can_publish( $post_type );
 	}
 
 	/**
@@ -122,6 +122,11 @@ class Permissions {
 			return $errors;
 		}
 
+		// Fieldmanager saves select values through sanitize_text_field(), so check what will be saved.
+		if ( is_string( $settings['processor'] ?? null ) ) {
+			$settings['processor'] = sanitize_text_field( $settings['processor'] );
+		}
+
 		try {
 			$processor = Runner::processor_from_settings( $settings );
 		} catch ( Throwable ) {
@@ -139,8 +144,10 @@ class Permissions {
 				$loader_settings = array_merge( $loader->presets(), $loader_settings );
 			}
 
-			$post_type = is_string( $loader_settings['post_type'] ?? null ) && '' !== $loader_settings['post_type'] ? $loader_settings['post_type'] : 'post';
-			$status    = is_string( $loader_settings['post_status'] ?? null ) && '' !== $loader_settings['post_status'] ? $loader_settings['post_status'] : 'draft';
+			$post_type = is_string( $loader_settings['post_type'] ?? null ) ? sanitize_text_field( $loader_settings['post_type'] ) : '';
+			$post_type = '' !== $post_type ? $post_type : 'post';
+			$status    = is_string( $loader_settings['post_status'] ?? null ) ? sanitize_text_field( $loader_settings['post_status'] ) : '';
+			$status    = '' !== $status ? $status : 'draft';
 			$object    = get_post_type_object( $post_type );
 			$label     = $object ? $object->labels->name : $post_type;
 
@@ -166,7 +173,14 @@ class Permissions {
 			}
 		}
 
-		if ( ! empty( $processor_settings['transformer'][ Transformer::SIDELOAD_IMAGES ] ) && ! current_user_can( 'upload_files' ) ) {
+		$transformer          = $processor->get_transformer();
+		$transformer_settings = (array) ( $processor_settings['transformer'] ?? [] );
+
+		if ( $transformer instanceof With_Presets ) {
+			$transformer_settings = array_merge( $transformer->presets(), $transformer_settings );
+		}
+
+		if ( ! empty( $transformer_settings[ Transformer::SIDELOAD_IMAGES ] ) && ! current_user_can( 'upload_files' ) ) {
 			$errors->add(
 				'feed_consumer_cannot_sideload',
 				__( "You can't upload files, so you can't save a feed that sideloads images.", 'feed-consumer' ),

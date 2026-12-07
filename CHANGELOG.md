@@ -21,7 +21,7 @@ All notable changes to `Feed Consumer` will be documented in this file.
   add_action( 'feed_consumer_pre_feed_fetch', fn ( $request ) => $request->with_options( [ 'reject_unsafe_urls' => false ] ) );
   ```
 
-- **Breaking:** Saving a feed now requires the user to be able to create content the way the feed will. They need permission to create posts in the Post Loader's post type, to publish them if the feed's post status is `publish`, `private` or `future`, and to `upload_files` if the feed ingests featured images or sideloads images. Otherwise the save is refused with an explanation.
+- **Breaking:** Saving a feed now requires the user to be able to create content the way the feed will. They need permission to create posts in the Post Loader's post type, to publish them if the feed's post status is anything other than `draft` or `pending`, and to `upload_files` if the feed ingests featured images or sideloads images. Otherwise the save is refused with an explanation.
 
   Restore the previous behavior with:
 
