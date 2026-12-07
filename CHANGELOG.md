@@ -4,6 +4,7 @@ All notable changes to `Feed Consumer` will be documented in this file.
 
 ## Unreleased
 
+- Test against PHP 8.6.
 - **Breaking:** The `feed_consumer` post type now uses its own `feed_consumer` capability type (`edit_feed_consumers`, `publish_feed_consumers`, and so on), granted by default only to users who can `manage_options`. Authors and editors can no longer create, edit or publish feeds.
 
   Grant the capabilities to a role, or restore the previous `post` capabilities with:
