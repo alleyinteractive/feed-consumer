@@ -4,10 +4,22 @@ All notable changes to `Feed Consumer` will be documented in this file.
 
 ## Unreleased
 
-- **Breaking:** The `feed_consumer` post type now uses its own `feed_consumer` capability type (`edit_feed_consumers`, `publish_feed_consumers`, and so on), granted by default only to users who can `manage_options`. Authors and editors can no longer create, edit or publish feeds. Grant the capabilities to a role, or restore the previous `post` capabilities with:
-  `add_filter( 'register_post_type_args', fn ( $args, $type ) => 'feed_consumer' === $type ? [ ...$args, 'capability_type' => 'post' ] : $args, 10, 2 );`
-- **Breaking:** Feed requests now set `reject_unsafe_urls`, so feeds on local or private network hosts are refused. Allow trusted internal hosts with the `http_request_host_is_external` filter, or restore the previous behavior with:
-  `add_action( 'feed_consumer_pre_feed_fetch', fn ( $request ) => $request->with_options( [ 'reject_unsafe_urls' => false ] ) );`
+- **Breaking:** The `feed_consumer` post type now uses its own `feed_consumer` capability type (`edit_feed_consumers`, `publish_feed_consumers`, and so on), granted by default only to users who can `manage_options`. Authors and editors can no longer create, edit or publish feeds.
+
+  Grant the capabilities to a role, or restore the previous `post` capabilities with:
+
+  ```php
+  add_filter( 'register_post_type_args', fn ( $args, $type ) => 'feed_consumer' === $type ? [ ...$args, 'capability_type' => 'post' ] : $args, 10, 2 );
+  ```
+
+- **Breaking:** Feed requests now set `reject_unsafe_urls`, so feeds on local or private network hosts are refused.
+
+  Allow trusted internal hosts with the `http_request_host_is_external` filter, or restore the previous behavior with:
+
+  ```php
+  add_action( 'feed_consumer_pre_feed_fetch', fn ( $request ) => $request->with_options( [ 'reject_unsafe_urls' => false ] ) );
+  ```
+
 - The feed debug meta box is shown only to users who can `manage_options`.
 
 ## v1.4.0 - 2026-11-06
