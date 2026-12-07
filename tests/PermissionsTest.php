@@ -167,6 +167,22 @@ class PermissionsTest extends TestCase {
 		$this->assertStringContainsString( '#publish, #save-post', ob_get_clean() );
 	}
 
+	public function test_quick_edit_removed_for_locked_feed() {
+		$this->acting_as( 'administrator' );
+
+		$feed    = self::factory()->post->create_and_get( [ 'post_type' => Settings::POST_TYPE ] );
+		$actions = [
+			'edit'                 => 'Edit',
+			'inline hide-if-no-js' => 'Quick Edit',
+		];
+
+		$this->assertSame( $actions, Settings::instance()->remove_quick_edit_for_locked_feed( $actions, $feed ) );
+
+		update_post_meta( $feed->ID, Settings::SETTINGS_META_KEY, $this->settings( [ 'post_type' => 'restricted' ] ) );
+
+		$this->assertSame( [ 'edit' => 'Edit' ], Settings::instance()->remove_quick_edit_for_locked_feed( $actions, $feed ) );
+	}
+
 	public function test_cannot_resave_feed_with_saved_settings_beyond_permissions() {
 		$this->acting_as( 'administrator' );
 

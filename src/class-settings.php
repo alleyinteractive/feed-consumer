@@ -84,6 +84,7 @@ class Settings {
 		add_action( 'pre_post_update', [ $this, 'prevent_unauthorized_save' ] );
 		add_action( 'edit_form_top', [ $this, 'render_permissions_notice' ] );
 		add_action( 'post_submitbox_start', [ $this, 'disable_submit_for_locked_feed' ] );
+		add_filter( 'post_row_actions', [ $this, 'remove_quick_edit_for_locked_feed' ], 10, 2 );
 	}
 
 	/**
@@ -259,6 +260,25 @@ class Settings {
 		}
 
 		wp_print_inline_script_tag( "document.addEventListener( 'DOMContentLoaded', () => document.querySelectorAll( '#publish, #save-post' ).forEach( ( button ) => { button.disabled = true; } ) );" );
+	}
+
+	/**
+	 * Remove Quick Edit from a feed the current user can't change.
+	 *
+	 * @param array<string, string> $actions Row actions.
+	 * @param WP_Post               $post    Post object.
+	 * @return array<string, string>
+	 */
+	public function remove_quick_edit_for_locked_feed( $actions, $post ) {
+		if ( ! $post instanceof WP_Post || static::POST_TYPE !== $post->post_type ) {
+			return $actions;
+		}
+
+		if ( Permissions::check( get_post_meta( $post->ID, static::SETTINGS_META_KEY, true ) )->has_errors() ) {
+			unset( $actions['inline hide-if-no-js'] );
+		}
+
+		return $actions;
 	}
 
 	/**
