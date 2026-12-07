@@ -80,6 +80,7 @@ class Settings {
 		add_action( 'add_meta_boxes_' . static::POST_TYPE, [ $this, 'add_meta_boxes' ] );
 		add_action( 'save_post', [ $this, 'on_save_post' ], 99, 2 ); // Uses 'save_post' action to save settings because Fieldmanager does.
 		add_action( 'wp_ajax_' . static::RUN_NOW_AJAX_ACTION, [ $this, 'handle_run_now_ajax' ] );
+		add_filter( 'user_has_cap', [ $this, 'grant_feed_capabilities' ], 10, 2 );
 	}
 
 	/**
@@ -106,8 +107,8 @@ class Settings {
 		register_post_type( // phpcs:ignore WordPress.NamingConventions.ValidPostTypeSlug.NotStringLiteral
 			static::POST_TYPE,
 			[
-				'label'        => __( 'Feeds', 'feed-consumer' ),
-				'labels'       => [
+				'label'           => __( 'Feeds', 'feed-consumer' ),
+				'labels'          => [
 					'name'                     => __( 'Feeds', 'feed-consumer' ),
 					'singular_name'            => __( 'Feed', 'feed-consumer' ),
 					'add_new'                  => __( 'Add New Feed', 'feed-consumer' ),
@@ -140,15 +141,47 @@ class Settings {
 					'item_updated'             => __( 'Feed updated.', 'feed-consumer' ),
 					'menu_name'                => __( 'Feeds', 'feed-consumer' ),
 				],
-				'menu_icon'    => 'dashicons-rss',
-				'public'       => false,
-				'show_in_rest' => false,
-				'supports'     => [
+				'menu_icon'       => 'dashicons-rss',
+				'public'          => false,
+				'show_in_rest'    => false,
+				'supports'        => [
 					'title',
 				],
-				'show_ui'      => true,
+				'show_ui'         => true,
+				'capability_type' => 'feed_consumer',
+				'map_meta_cap'    => true,
 			]
 		);
+	}
+
+	/**
+	 * Grant the feed post type's capabilities to users who can manage options.
+	 *
+	 * @param array<string, bool> $allcaps All capabilities of the user.
+	 * @param array<int, string>  $caps    Primitive capabilities being checked.
+	 * @return array<string, bool>
+	 */
+	public function grant_feed_capabilities( $allcaps, $caps ) {
+		if ( empty( $allcaps['manage_options'] ) ) {
+			return $allcaps;
+		}
+
+		$post_type = get_post_type_object( static::POST_TYPE );
+
+		if ( ! $post_type ) {
+			return $allcaps;
+		}
+
+		$feed_caps = array_diff(
+			(array) $post_type->cap,
+			[ 'read', $post_type->cap->edit_post, $post_type->cap->read_post, $post_type->cap->delete_post ],
+		);
+
+		foreach ( array_intersect( (array) $caps, $feed_caps ) as $cap ) {
+			$allcaps[ $cap ] = true;
+		}
+
+		return $allcaps;
 	}
 
 	/**
@@ -409,7 +442,7 @@ class Settings {
 			);
 		}
 
-		if ( apply_filters( 'feed_consumer_debug_meta_box', true ) ) {
+		if ( current_user_can( 'manage_options' ) && apply_filters( 'feed_consumer_debug_meta_box', true ) ) {
 			add_meta_box(
 				'feed-consumer-debug',
 				__( 'Feed Debug Meta Box', 'feed-consumer' ),
