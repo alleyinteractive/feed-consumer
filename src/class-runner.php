@@ -75,9 +75,30 @@ class Runner {
 	 * @throws RuntimeException Thrown if the processor is not set or does not implement the Processor interface.
 	 */
 	public static function processor( int $feed_id ): Contracts\Processor {
-		$settings = get_post_meta( $feed_id, Settings::SETTINGS_META_KEY, true );
+		$processor = static::processor_from_settings( (array) get_post_meta( $feed_id, Settings::SETTINGS_META_KEY, true ) );
 
-		if ( empty( $settings['processor'] ) ) {
+		// Instantiate the processor's cursor if supported.
+		if ( $processor instanceof With_Cursor ) {
+			$cursor = get_post_meta( $feed_id, With_Cursor::CURSOR_META_KEY, true );
+
+			if ( ! is_null( $cursor ) && '' !== $cursor ) {
+				$processor->set_cursor( (string) $cursor );
+			}
+		}
+
+		return $processor;
+	}
+
+	/**
+	 * Instantiate a processor from a feed's settings.
+	 *
+	 * @throws RuntimeException If the processor is not set or is invalid.
+	 *
+	 * @param array $settings Feed settings, as stored in {@see Settings::SETTINGS_META_KEY}.
+	 * @return Contracts\Processor
+	 */
+	public static function processor_from_settings( array $settings ): Contracts\Processor {
+		if ( empty( $settings['processor'] ) || ! is_string( $settings['processor'] ) ) {
 			throw new RuntimeException( 'No processor set for feed.' );
 		}
 
@@ -98,15 +119,6 @@ class Runner {
 		}
 
 		$processor->set_settings( $settings[ Settings::escape_setting_name( $settings['processor'] ) ] ?? [] );
-
-		// Instantiate the processor's cursor if supported.
-		if ( $processor instanceof With_Cursor ) {
-			$cursor = get_post_meta( $feed_id, With_Cursor::CURSOR_META_KEY, true );
-
-			if ( ! is_null( $cursor ) && '' !== $cursor ) {
-				$processor->set_cursor( (string) $cursor );
-			}
-		}
 
 		return $processor;
 	}

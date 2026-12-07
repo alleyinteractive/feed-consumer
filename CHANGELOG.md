@@ -20,6 +20,17 @@ All notable changes to `Feed Consumer` will be documented in this file.
   add_action( 'feed_consumer_pre_feed_fetch', fn ( $request ) => $request->with_options( [ 'reject_unsafe_urls' => false ] ) );
   ```
 
+- **Breaking:** Saving a feed now requires the user to be able to create content the way the feed will. They need permission to create posts in the Post Loader's post type, to publish them if the feed's post status is `publish`, `private` or `future`, and to `upload_files` if the feed ingests featured images or sideloads images. Otherwise the save is refused with an explanation.
+
+  Restore the previous behavior with:
+
+  ```php
+  remove_action( 'pre_post_update', [ \Feed_Consumer\Settings::instance(), 'prevent_unauthorized_save' ] );
+  ```
+
+- A feed whose saved settings go beyond the current user's permissions shows a notice explaining why, and that user can no longer save it or run it with "Run Feed Now". For example, on a multisite where only super admins can create posts of a post type, a site admin can't change a feed that loads into it.
+- The Post Loader's Post Type select disables post types the current user can't create, and labels post types they can create but not publish.
+- The "Ingest Featured Images from the Feed" and "Sideload images" checkboxes are disabled for users who can't `upload_files`.
 - The feed debug meta box is shown only to users who can `manage_options`.
 
 ## v1.4.0 - 2026-11-06

@@ -8,6 +8,8 @@
 namespace Feed_Consumer\Loader;
 
 use Feed_Consumer\Contracts\With_Presets;
+use Feed_Consumer\Fields\Select;
+use Feed_Consumer\Permissions;
 use Feed_Consumer\Contracts\With_Setting_Fields;
 use Fieldmanager_Autocomplete;
 use Fieldmanager_Checkbox;
@@ -260,16 +262,21 @@ class Post_Loader extends Loader implements With_Setting_Fields {
 	 * @return array
 	 */
 	protected function base_settings(): array {
+		$post_types = Permissions::post_type_options(
+			apply_filters(
+				'feed_consumer_post_types',
+				collect( get_post_types( [ 'public' => true ], 'objects' ) )
+					->pluck( 'label', 'name' )
+					->all()
+			)
+		);
+
 		return [
-			'post_type'     => new Fieldmanager_Select(
+			'post_type'     => new Select(
 				[
-					'label'   => __( 'Post Type', 'feed-consumer' ),
-					'options' => apply_filters(
-						'feed_consumer_post_types',
-						collect( get_post_types( [ 'public' => true ], 'objects' ) )
-							->pluck( 'label', 'name' )
-							->all()
-					),
+					'label'            => __( 'Post Type', 'feed-consumer' ),
+					'options'          => $post_types['options'],
+					'disabled_options' => $post_types['disabled'],
 				],
 			),
 			'post_status'   => new Fieldmanager_Select(
@@ -279,9 +286,12 @@ class Post_Loader extends Loader implements With_Setting_Fields {
 				]
 			),
 			'ingest_images' => new Fieldmanager_Checkbox(
-				[
-					'label' => __( 'Ingest Featured Images from the Feed', 'feed-consumer' ),
-				]
+				array_merge(
+					[
+						'label' => __( 'Ingest Featured Images from the Feed', 'feed-consumer' ),
+					],
+					Permissions::upload_field_args(),
+				)
 			),
 			'terms'         => new Fieldmanager_Autocomplete(
 				[
