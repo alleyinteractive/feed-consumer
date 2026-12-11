@@ -110,7 +110,7 @@ class Post_Loader extends Loader implements With_Setting_Fields {
 	 * @return \WP_Post
 	 */
 	public function load(): mixed {
-		$data = $this->transformer->data();
+		$data = $this->get_transformed_data();
 
 		if ( ! is_array( $data ) ) {
 			throw new InvalidArgumentException( 'Data from transformer must be an array.' );

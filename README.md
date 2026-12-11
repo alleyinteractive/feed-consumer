@@ -106,6 +106,14 @@ and load it into WordPress as posts.
 You can also create your own loader by implementing the
 `Feed_Consumer\Contracts\Loader` interface.
 
+Loaders should read the data to load from `get_transformed_data()` rather than
+calling `data()` on the transformer. The runner passes in the transformed data
+after the `feed_consumer_transformed_data` filter has run, so the filter's
+changes are respected and the transformer only runs once per feed run. Loaders
+that extend `Feed_Consumer\Loader\Loader` get this for free; loaders that only
+implement the `Loader` interface can also implement
+`Feed_Consumer\Contracts\With_Transformed_Data` to receive it.
+
 #### Post Loader
 
 The post loader will take transformed data and load it into WordPress. It will

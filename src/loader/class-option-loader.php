@@ -40,7 +40,7 @@ class Option_Loader extends Loader implements With_Setting_Fields {
 	 * @return \WP_Post
 	 */
 	public function load(): mixed {
-		$data = $this->transformer->data();
+		$data = $this->get_transformed_data();
 
 		$option_name = $this->option_name ?? ( $this->get_processor()->get_settings()['loader'][ static::OPTION_NAME ] ?? null );
 
