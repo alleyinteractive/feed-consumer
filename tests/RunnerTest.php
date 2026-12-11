@@ -2,8 +2,11 @@
 namespace Feed_Consumer\Tests;
 
 use Feed_Consumer\Processor\RSS_Processor;
+use Feed_Consumer\Processors;
 use Feed_Consumer\Runner;
 use Feed_Consumer\Settings;
+use Feed_Consumer\Tests\Support\Counting_Processor;
+use Feed_Consumer\Tests\Support\Option_Loader_Processor;
 
 class RunnerTest extends TestCase {
 	protected int $rss_feed_id;
@@ -104,5 +107,66 @@ class RunnerTest extends TestCase {
 		$this->assertEmpty( get_post_meta( $this->rss_feed_id, Runner::LAST_RUN_META_KEY, true ) );
 
 		Runner::release_lock( $this->rss_feed_id );
+	}
+
+	public function test_run_completes_with_option_loader() {
+		$feed_id = $this->make_counting_feed( Option_Loader_Processor::class );
+
+		$completed = false;
+		add_action( 'feed_consumer_run_complete', function () use ( &$completed ) {
+			$completed = true;
+		} );
+
+		( new Runner( $feed_id ) )->run();
+
+		$this->assertTrue( $completed );
+		$this->assertSame( [ [ 'title' => 'Original' ] ], get_option( Option_Loader_Processor::OPTION_NAME ) );
+	}
+
+	public function test_transformed_data_filter_reaches_loader() {
+		$feed_id = $this->make_counting_feed();
+
+		add_filter(
+			'feed_consumer_transformed_data',
+			fn ( $data ) => [ [ 'title' => 'Filtered' ] ],
+		);
+
+		( new Runner( $feed_id ) )->run();
+
+		$this->assertSame( [ [ 'title' => 'Filtered' ] ], get_option( Counting_Processor::OPTION_NAME ) );
+	}
+
+	public function test_transformer_data_is_only_computed_once_per_run() {
+		$feed_id = $this->make_counting_feed();
+
+		( new Runner( $feed_id ) )->run();
+
+		$this->assertSame( [ [ 'title' => 'Original' ] ], get_option( Counting_Processor::OPTION_NAME ) );
+		$this->assertSame( 1, Counting_Processor::$data_calls );
+	}
+
+	protected function make_counting_feed( string $processor = Counting_Processor::class ): int {
+		Counting_Processor::$data_calls = 0;
+
+		Processors::instance()->processors(
+			[
+				...array_values( Processors::instance()->processors() ),
+				$processor,
+			]
+		);
+
+		return static::factory()->post
+			->with_meta(
+				[
+					Settings::SETTINGS_META_KEY => [
+						'processor' => Settings::escape_setting_name( $processor ),
+					],
+				]
+			)
+			->create(
+				[
+					'post_type' => Settings::POST_TYPE,
+				]
+			);
 	}
 }

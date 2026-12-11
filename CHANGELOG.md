@@ -5,6 +5,8 @@ All notable changes to `Feed Consumer` will be documented in this file.
 ## Unreleased
 
 - Test against PHP 8.6.
+- Fix feeds using the option loader failing with a `TypeError` when run.
+- Fix the `feed_consumer_transformed_data` filter having no effect: the runner now passes the filtered data to the loader, and the transformer's `data()` is only called once per run. Custom loaders that extend `Feed_Consumer\Loader\Loader` should read data from `$this->get_transformed_data()` instead of `$this->transformer->data()` to receive the filtered data; existing loaders keep working as before. Loaders that only implement the `Loader` contract can opt in via the new `Feed_Consumer\Contracts\With_Transformed_Data` interface.
 - **Breaking:** The `feed_consumer` post type now uses its own `feed_consumer` capability type (`edit_feed_consumers`, `publish_feed_consumers`, and so on), granted by default only to users who can `manage_options`. Authors and editors can no longer create, edit or publish feeds.
 
   Grant the capabilities to a role, or restore the previous `post` capabilities with:
