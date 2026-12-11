@@ -80,6 +80,11 @@ class Settings {
 		add_action( 'add_meta_boxes_' . static::POST_TYPE, [ $this, 'add_meta_boxes' ] );
 		add_action( 'save_post', [ $this, 'on_save_post' ], 99, 2 ); // Uses 'save_post' action to save settings because Fieldmanager does.
 		add_action( 'wp_ajax_' . static::RUN_NOW_AJAX_ACTION, [ $this, 'handle_run_now_ajax' ] );
+		add_filter( 'user_has_cap', [ $this, 'grant_feed_capabilities' ], 10, 2 );
+		add_action( 'pre_post_update', [ $this, 'prevent_unauthorized_save' ] );
+		add_action( 'edit_form_top', [ $this, 'render_permissions_notice' ] );
+		add_action( 'post_submitbox_start', [ $this, 'disable_submit_for_locked_feed' ] );
+		add_filter( 'post_row_actions', [ $this, 'remove_quick_edit_for_locked_feed' ], 10, 2 );
 	}
 
 	/**
@@ -106,8 +111,8 @@ class Settings {
 		register_post_type( // phpcs:ignore WordPress.NamingConventions.ValidPostTypeSlug.NotStringLiteral
 			static::POST_TYPE,
 			[
-				'label'        => __( 'Feeds', 'feed-consumer' ),
-				'labels'       => [
+				'label'           => __( 'Feeds', 'feed-consumer' ),
+				'labels'          => [
 					'name'                     => __( 'Feeds', 'feed-consumer' ),
 					'singular_name'            => __( 'Feed', 'feed-consumer' ),
 					'add_new'                  => __( 'Add New Feed', 'feed-consumer' ),
@@ -140,15 +145,140 @@ class Settings {
 					'item_updated'             => __( 'Feed updated.', 'feed-consumer' ),
 					'menu_name'                => __( 'Feeds', 'feed-consumer' ),
 				],
-				'menu_icon'    => 'dashicons-rss',
-				'public'       => false,
-				'show_in_rest' => false,
-				'supports'     => [
+				'menu_icon'       => 'dashicons-rss',
+				'public'          => false,
+				'show_in_rest'    => false,
+				'supports'        => [
 					'title',
 				],
-				'show_ui'      => true,
+				'show_ui'         => true,
+				'capability_type' => 'feed_consumer',
+				'map_meta_cap'    => true,
 			]
 		);
+	}
+
+	/**
+	 * Grant the feed post type's capabilities to users who can manage options.
+	 *
+	 * @param array<string, bool> $allcaps All capabilities of the user.
+	 * @param array<int, string>  $caps    Primitive capabilities being checked.
+	 * @return array<string, bool>
+	 */
+	public function grant_feed_capabilities( $allcaps, $caps ) {
+		if ( empty( $allcaps['manage_options'] ) ) {
+			return $allcaps;
+		}
+
+		$post_type = get_post_type_object( static::POST_TYPE );
+
+		if ( ! $post_type ) {
+			return $allcaps;
+		}
+
+		$feed_caps = array_diff(
+			(array) $post_type->cap,
+			[ 'read', $post_type->cap->edit_post, $post_type->cap->read_post, $post_type->cap->delete_post ],
+		);
+
+		foreach ( array_intersect( (array) $caps, $feed_caps ) as $cap ) {
+			$allcaps[ $cap ] = true;
+		}
+
+		return $allcaps;
+	}
+
+	/**
+	 * Stop a user from saving a feed that would create content they can't create.
+	 *
+	 * Checks both the feed's saved settings and any submitted ones, so a feed set
+	 * up by someone with more access can't be changed by someone with less.
+	 *
+	 * @param int $post_id Post ID.
+	 */
+	public function prevent_unauthorized_save( $post_id ): void {
+		if ( static::POST_TYPE !== get_post_type( $post_id ) || ! is_user_logged_in() ) {
+			return;
+		}
+
+		$errors = Permissions::check( get_post_meta( $post_id, static::SETTINGS_META_KEY, true ) );
+
+		// Core has already verified the edit form's nonce before the post is updated.
+		if ( isset( $_POST[ static::SETTINGS_META_KEY ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing
+			$errors->merge_from( Permissions::check( wp_unslash( $_POST[ static::SETTINGS_META_KEY ] ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+		}
+
+		if ( ! $errors->has_errors() ) {
+			return;
+		}
+
+		wp_die(
+			wp_kses_post( '<p>' . implode( '</p><p>', array_map( 'esc_html', $errors->get_error_messages() ) ) . '</p>' ),
+			esc_html__( 'Feed not saved', 'feed-consumer' ),
+			[
+				'response'  => 403,
+				'back_link' => true,
+			],
+		);
+	}
+
+	/**
+	 * Explain why the current user can't change a feed.
+	 *
+	 * @param WP_Post $post Post object.
+	 */
+	public function render_permissions_notice( $post ): void {
+		if ( ! $post instanceof WP_Post || static::POST_TYPE !== $post->post_type ) {
+			return;
+		}
+
+		$errors = Permissions::check( get_post_meta( $post->ID, static::SETTINGS_META_KEY, true ) );
+
+		if ( ! $errors->has_errors() ) {
+			return;
+		}
+
+		printf(
+			'<div class="notice notice-error inline"><p><strong>%s</strong></p><ul><li>%s</li></ul></div>',
+			esc_html__( "You can't change or run this feed.", 'feed-consumer' ),
+			implode( '</li><li>', array_map( 'esc_html', $errors->get_error_messages() ) ), // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+		);
+	}
+
+	/**
+	 * Disable the save and publish buttons on a feed the current user can't change.
+	 *
+	 * @param WP_Post|null $post Post object.
+	 */
+	public function disable_submit_for_locked_feed( $post ): void {
+		if ( ! $post instanceof WP_Post || static::POST_TYPE !== $post->post_type ) {
+			return;
+		}
+
+		if ( ! Permissions::check( get_post_meta( $post->ID, static::SETTINGS_META_KEY, true ) )->has_errors() ) {
+			return;
+		}
+
+		wp_print_inline_script_tag( "document.addEventListener( 'DOMContentLoaded', () => document.querySelectorAll( '#publish, #save-post' ).forEach( ( button ) => { button.disabled = true; } ) );" );
+	}
+
+	/**
+	 * Remove Quick Edit from a feed the current user can't change.
+	 *
+	 * @param array<string, string> $actions Row actions.
+	 * @param WP_Post               $post    Post object.
+	 * @return array<string, string>
+	 */
+	public function remove_quick_edit_for_locked_feed( $actions, $post ) {
+		if ( ! $post instanceof WP_Post || static::POST_TYPE !== $post->post_type ) {
+			return $actions;
+		}
+
+		if ( Permissions::check( get_post_meta( $post->ID, static::SETTINGS_META_KEY, true ) )->has_errors() ) {
+			unset( $actions['inline hide-if-no-js'] );
+		}
+
+		return $actions;
 	}
 
 	/**
@@ -409,7 +539,7 @@ class Settings {
 			);
 		}
 
-		if ( apply_filters( 'feed_consumer_debug_meta_box', true ) ) {
+		if ( current_user_can( 'manage_options' ) && apply_filters( 'feed_consumer_debug_meta_box', true ) ) {
 			add_meta_box(
 				'feed-consumer-debug',
 				__( 'Feed Debug Meta Box', 'feed-consumer' ),
@@ -674,6 +804,12 @@ class Settings {
 
 		if ( ! $feed || static::POST_TYPE !== $feed->post_type ) {
 			wp_send_json_error( [ 'message' => __( 'Invalid feed.', 'feed-consumer' ) ], 400 );
+		}
+
+		$errors = Permissions::check( get_post_meta( $post_id, static::SETTINGS_META_KEY, true ) );
+
+		if ( $errors->has_errors() ) {
+			wp_send_json_error( [ 'message' => implode( ' ', $errors->get_error_messages() ) ], 403 );
 		}
 
 		/**

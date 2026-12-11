@@ -10,6 +10,7 @@ namespace Feed_Consumer\Transformer;
 use Alley\WP\Block_Converter\Block_Converter;
 use Feed_Consumer\Contracts\With_Cursor;
 use Feed_Consumer\Contracts\With_Presets;
+use Feed_Consumer\Permissions;
 use Feed_Consumer\Contracts\With_Setting_Fields;
 use Feed_Consumer\Loader\Post_Loader;
 use Fieldmanager_Checkbox;
@@ -37,9 +38,12 @@ class XML_Transformer extends Transformer implements With_Setting_Fields {
 			return [
 				static::SIDELOAD_IMAGES => new Fieldmanager_Checkbox(
 					__( 'Sideload images', 'feed-consumer' ),
-					[
-						'description' => __( 'Download images to the media library and attach them to the ingested post.', 'feed-consumer' ),
-					] 
+					array_merge(
+						[
+							'description' => __( 'Download images to the media library and attach them to the ingested post.', 'feed-consumer' ),
+						],
+						Permissions::upload_field_args(),
+					)
 				),
 				static::META_FIELDS     => $this->meta_fields_setting( __( 'XPath', 'feed-consumer' ) ),
 			];
@@ -59,9 +63,12 @@ class XML_Transformer extends Transformer implements With_Setting_Fields {
 			static::PATH_IMAGE_CREDIT      => new Fieldmanager_TextField( __( 'XPath to image credit', 'feed-consumer' ) ),
 			static::SIDELOAD_IMAGES        => new Fieldmanager_Checkbox(
 				__( 'Sideload images', 'feed-consumer' ),
-				[
-					'description' => __( 'Download images to the media library and attach them to the ingested post.', 'feed-consumer' ),
-				] 
+				array_merge(
+					[
+						'description' => __( 'Download images to the media library and attach them to the ingested post.', 'feed-consumer' ),
+					],
+					Permissions::upload_field_args(),
+				)
 			),
 			static::META_FIELDS            => $this->meta_fields_setting( __( 'XPath', 'feed-consumer' ) ),
 		];
