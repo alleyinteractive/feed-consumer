@@ -68,7 +68,7 @@ class Feed_Extractor extends Extractor implements With_Setting_Fields {
 	 * @return static
 	 */
 	public function run(): static {
-		$request = new Pending_Request();
+		$request = ( new Pending_Request() )->with_options( [ 'reject_unsafe_urls' => true ] );
 
 		if ( ! $this->processor ) {
 			throw new RuntimeException( 'Processor not set.' );

@@ -98,4 +98,33 @@ class FeedExtractorTest extends TestCase {
 		$this->assertTrue( $data->is_xml() );
 		$this->assertTrue( $_SERVER['__did_auth'] );
 	}
+
+	public function test_extract_rejects_unsafe_urls() {
+		$_SERVER['__reject_unsafe_urls'] = null;
+
+		$this->fake_request(
+			function ( string $url, array $args ) {
+				$_SERVER['__reject_unsafe_urls'] = $args['reject_unsafe_urls'] ?? null;
+
+				return Mock_Http_Response::create()
+					->with_header( 'Content-Type', 'application/rss+xml' )
+					->with_body( file_get_contents( __DIR__ . '/../fixtures/rss-feed.xml' ) );
+			}
+		);
+
+		$processor = $this->make_processor(
+			[
+				'extractor' => [
+					'feed_url' => 'https://alley.com/feed/',
+				],
+			]
+		);
+
+		tap(
+			new Feed_Extractor(),
+			fn ( Feed_Extractor $extractor ) => $extractor->set_processor( $processor ),
+		)->run();
+
+		$this->assertTrue( $_SERVER['__reject_unsafe_urls'] );
+	}
 }
