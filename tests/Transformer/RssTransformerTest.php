@@ -42,6 +42,37 @@ class RssTransformerTest extends TestCase {
 		$this->assertEquals( 'A RenderATL Welcome into the Tech World', $item['post_title'] );
 	}
 
+	public function test_rss_transformation_to_meta() {
+		$processor = $this->make_processor(
+			[
+				'transformer' => [
+					RSS_Transformer::META_FIELDS => [
+						[
+							'path'     => 'dc:creator',
+							'meta_key' => 'remote_author',
+						],
+					],
+				],
+			],
+		);
+
+		$extractor = $this->make_extractor(
+			Mock_Http_Response::create()
+				->with_header( 'Content-Type', 'application/rss+xml' )
+				->with_body( file_get_contents( __DIR__ . '/../fixtures/rss-feed.xml' ) ),
+			$processor,
+		);
+
+		$transformer = new RSS_Transformer( $processor, $extractor );
+
+		$transformer->set_processor( $processor );
+		$transformer->set_extractor( $extractor );
+
+		$data = $transformer->data();
+
+		$this->assertSame( [ 'remote_author' => 'Brandon Fields' ], $data[0]['meta_input'] );
+	}
+
 	public function test_rss_transformation_error() {
 		$processor = $this->make_processor();
 

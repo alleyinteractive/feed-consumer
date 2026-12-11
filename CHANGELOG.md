@@ -35,6 +35,7 @@ All notable changes to `Feed Consumer` will be documented in this file.
 - The Post Loader's Post Type select disables post types the current user can't create, and labels post types they can create but not publish.
 - The "Ingest Featured Images from the Feed" and "Sideload images" checkboxes are disabled for users who can't `upload_files`.
 - The feed debug meta box is shown only to users who can `manage_options`.
+- Add an "Import to post meta" repeater to the JSON, XML, and RSS transformers that stores the value at a path or XPath in a chosen post meta key.
 
 ## v1.4.0 - 2026-11-06
 
