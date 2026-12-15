@@ -37,6 +37,29 @@ class PostLoaderTest extends TestCase {
 		$this->assertNotEmpty( $posts[0]->ID );
 	}
 
+	public function test_load_post_with_meta() {
+		$remote_id = $this->faker->uuid();
+
+		$loader = $this->make_loader(
+			[
+				[
+					'post_content' => $this->faker->paragraph( 3 ),
+					'post_title'   => $this->faker->words( 5, true ),
+					'remote_id'    => $remote_id,
+					'meta_input'   => [
+						'remote_slug' => 'example-slug',
+					],
+				],
+			]
+		);
+
+		$posts = $loader->load();
+
+		$this->assertCount( 1, $posts );
+		$this->assertEquals( 'example-slug', get_post_meta( $posts[0]->ID, 'remote_slug', true ) );
+		$this->assertEquals( $remote_id, get_post_meta( $posts[0]->ID, Loader::META_KEY_REMOTE_ID, true ) );
+	}
+
 	public function test_load_post_with_settings() {
 		$loader = $this->make_loader(
 			[
