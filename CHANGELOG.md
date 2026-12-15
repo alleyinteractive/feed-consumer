@@ -2,7 +2,7 @@
 
 All notable changes to `Feed Consumer` will be documented in this file.
 
-## Unreleased
+## v1.5.0 - 2026-12-15
 
 - Test against PHP 8.6.
 - Fix feeds using the option loader failing with a `TypeError` when run.
